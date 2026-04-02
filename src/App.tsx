@@ -314,7 +314,14 @@ function AppContent() {
     }
   };
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  // Lazy initialization for Gemini AI
+  const getAi = () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error("Gemini API Key is missing. Please set GEMINI_API_KEY in your environment variables.");
+    }
+    return new GoogleGenAI({ apiKey });
+  };
 
   // Helper to check if file is a valid PDF
   const isValidPDF = async (file: File) => {
@@ -969,6 +976,7 @@ function AppContent() {
       const file = files[0];
       const prompt = `Analyze this document: ${file.name}. Provide a concise summary, 3 key takeaways, and suggest potential improvements for its structure or content.`;
       
+      const ai = getAi();
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
         contents: prompt,
