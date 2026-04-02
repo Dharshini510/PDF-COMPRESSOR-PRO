@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}
+    // Document ID: userId (from Firebase Auth)
+    // Fields:
+    //   - displayName: string (optional, < 100 chars)
+    //   - email: string (required, valid email format)
+    //   - role: string (required, enum: ['admin', 'user'])
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: users/{userId}/history
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, < 255 chars) - File name
+    //   - type: string (required, enum: ['compress', 'merge', 'split', 'ocr', 'rearrange', 'repair', 'grayscale', 'images-to-pdf'])
+    //   - timestamp: number (required, positive) - Completion time (ms)
+    //   - originalSize: number (required, positive) - Original size in bytes
+    //   - newSize: number (optional, positive) - Processed size in bytes
+    //   - status: string (required, enum: ['completed', 'failed']) - Status
+    //   - blobUrl: string (optional, < 2048 chars) - Local blob URL
+    //   - blobType: string (optional, < 100 chars) - MIME type
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "ourcodesupport@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(data, ['email', 'role', 'createdAt']) &&
+             hasOnlyAllowedFields(data, ['displayName', 'email', 'role', 'createdAt', 'photoURL']) &&
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['admin', 'user'] &&
+             data.createdAt is timestamp &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100));
+    }
+
+    function isValidHistoryItem(data) {
+      let allowedTools = ['compress', 'merge', 'split', 'ocr', 'rearrange', 'repair', 'grayscale', 'images-to-pdf'];
+      return hasRequiredFields(data, ['name', 'type', 'timestamp', 'originalSize', 'status']) &&
+             hasOnlyAllowedFields(data, ['name', 'type', 'timestamp', 'originalSize', 'newSize', 'status', 'blobUrl', 'blobType']) &&
+             data.name is string && data.name.size() < 255 &&
+             data.type in allowedTools &&
+             data.timestamp is number && data.timestamp > 0 &&
+             data.originalSize is number && data.originalSize > 0 &&
+             (!('newSize' in data) || (data.newSize is number && data.newSize > 0)) &&
+             data.status in ['completed', 'failed'] &&
+             (!('blobUrl' in data) || (data.blobUrl is string && data.blobUrl.size() < 2048)) &&
+             (!('blobType' in data) || (data.blobType is string && data.blobType.size() < 100));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Users can only read their own profile. Admins can read all.
+      // CRITICAL: Prevent PII leak by ensuring only owner or admin can read.
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create their own profile but cannot set themselves as admin unless already admin.
+      allow create: if isOwner(userId) && 
+                      isValidUser(request.resource.data) && 
+                      (request.resource.data.role == 'user' || isAdmin());
+      
+      // Users can update their profile but cannot change their role.
+      allow update: if isOwner(userId) && 
+                      isValidUser(request.resource.data) && 
+                      (request.resource.data.role == resource.data.role || isAdmin()) &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+
+      match /history/{historyId} {
+        // History is strictly private to the owner or accessible by admins.
+        allow read: if isOwner(userId) || isAdmin();
+        
+        // Validation on create to prevent malformed data or DoS with large strings.
+        allow create: if isOwner(userId) && isValidHistoryItem(request.resource.data);
+        
+        // Validation on update to maintain data integrity.
+        allow update: if isOwner(userId) && 
+                        isValidHistoryItem(request.resource.data) &&
+                        request.resource.data.timestamp == resource.data.timestamp &&
+                        request.resource.data.type == resource.data.type;
+        
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // Public connectivity test
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // Default deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

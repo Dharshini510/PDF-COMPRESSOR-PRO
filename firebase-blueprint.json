@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "HistoryItem": {
+      "title": "HistoryItem",
+      "description": "Represents a processed PDF or image tool operation.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the processed file."
+        },
+        "type": {
+          "type": "string",
+          "description": "The tool used (e.g., merge, split, compress)."
+        },
+        "timestamp": {
+          "type": "number",
+          "description": "The time the operation was completed."
+        },
+        "originalSize": {
+          "type": "number",
+          "description": "The size of the original file in bytes."
+        },
+        "newSize": {
+          "type": "number",
+          "description": "The size of the processed file in bytes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed"],
+          "description": "The status of the operation."
+        },
+        "blobUrl": {
+          "type": "string",
+          "description": "The local URL of the processed file blob."
+        },
+        "blobType": {
+          "type": "string",
+          "description": "The MIME type of the processed file."
+        }
+      },
+      "required": ["name", "type", "timestamp", "originalSize", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/history": {
+      "schema": { "$ref": "HistoryItem" },
+      "description": "A collection of history items for a specific user."
+    }
+  }
+}
