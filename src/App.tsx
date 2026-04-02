@@ -223,6 +223,7 @@ function AppContent() {
   const [splitRange, setSplitRange] = useState<string>('1');
   const [isExtractingPages, setIsExtractingPages] = useState(false);
   const [previewData, setPreviewData] = useState<{ url: string, type: 'pdf' | 'image', name: string } | null>(null);
+  const [policyView, setPolicyView] = useState<'privacy' | 'terms' | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -2361,6 +2362,103 @@ function AppContent() {
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {policyView && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+            onClick={() => setPolicyView(null)}
+          >
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className={cn(
+                "rounded-xl w-full max-w-2xl h-[70vh] overflow-hidden flex flex-col",
+                settings.theme === 'dark' ? "bg-[#1E1E1E]" : "bg-white"
+              )}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className={cn(
+                "p-6 border-b flex items-center justify-between",
+                settings.theme === 'dark' ? "border-gray-800" : "border-[#E0E0E0]"
+              )}>
+                <h3 className={cn(
+                  "text-2xl font-black uppercase italic tracking-tighter",
+                  settings.theme === 'dark' ? "text-white" : "text-[#1A1A1A]"
+                )}>
+                  {policyView === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
+                </h3>
+                <button onClick={() => setPolicyView(null)} className={cn(
+                  "p-2 rounded-lg transition-colors",
+                  settings.theme === 'dark' ? "text-gray-400 hover:bg-gray-800" : "text-[#666666] hover:bg-[#F8F9FA]"
+                )}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className={cn(
+                "flex-1 overflow-auto p-8 prose prose-sm max-w-none",
+                settings.theme === 'dark' ? "prose-invert text-gray-400" : "text-[#444444]"
+              )}>
+                {policyView === 'privacy' ? (
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Introduction</h4>
+                      <p>Welcome to PDF Pro Optimizer. We are committed to protecting your personal information and your right to privacy. This policy explains how we handle your data.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Local Processing</h4>
+                      <p className="font-bold">CRITICAL: Your files never leave your browser.</p>
+                      <p>All PDF and image processing (compression, merging, splitting, OCR) is performed locally on your device using client-side JavaScript. We do not upload, store, or see your documents.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Data Collection</h4>
+                      <p>We use Google Analytics to collect anonymous usage data (e.g., which tools are popular) to improve our service. This data does not include your personal files or sensitive information.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Contact</h4>
+                      <p>If you have questions, contact us at: <span className="text-blue-500">jdharshinijdharshini2@gmail.com</span></p>
+                    </section>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Agreement to Terms</h4>
+                      <p>By accessing PDF Pro Optimizer, you agree to be bound by these terms. If you do not agree, please do not use the service.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Use of Service</h4>
+                      <p>This tool is provided for free for both personal and commercial use. You are responsible for the content of the files you process.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Limitation of Liability</h4>
+                      <p>PDF Pro Optimizer is provided "as is" without any warranties. We are not liable for any data loss, file corruption, or damages resulting from the use of our tools.</p>
+                    </section>
+                    <section>
+                      <h4 className="text-lg font-bold text-blue-600 uppercase tracking-widest mb-2">Intellectual Property</h4>
+                      <p>You retain full ownership of all files you process. We claim no rights to your data.</p>
+                    </section>
+                  </div>
+                )}
+              </div>
+              <div className={cn(
+                "p-6 border-t text-center",
+                settings.theme === 'dark' ? "border-gray-800" : "border-[#E0E0E0]"
+              )}>
+                <button 
+                  onClick={() => setPolicyView(null)}
+                  className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20"
+                >
+                  I Understand
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <footer className={cn(
         "max-w-7xl mx-auto px-6 py-12 border-t mt-12 text-center",
         settings.theme === 'dark' ? "border-gray-800" : "border-[#E0E0E0]"
@@ -2373,9 +2471,39 @@ function AppContent() {
           <span className="text-xs font-bold uppercase tracking-widest">PDF Compressor Pro v2.5</span>
         </div>
         <p className={cn(
-          "text-xs",
+          "text-xs mb-6",
           settings.theme === 'dark' ? "text-gray-600" : "text-[#999999]"
         )}>© 2026 PDF Compressor Pro. All rights reserved. Built with privacy in mind.</p>
+        
+        <div className="flex items-center justify-center gap-8 text-[10px] font-black uppercase tracking-[0.2em]">
+          <button 
+            onClick={() => setPolicyView('privacy')}
+            className={cn(
+              "transition-colors hover:text-blue-600",
+              settings.theme === 'dark' ? "text-gray-500" : "text-[#666666]"
+            )}
+          >
+            Privacy Policy
+          </button>
+          <button 
+            onClick={() => setPolicyView('terms')}
+            className={cn(
+              "transition-colors hover:text-blue-600",
+              settings.theme === 'dark' ? "text-gray-500" : "text-[#666666]"
+            )}
+          >
+            Terms of Service
+          </button>
+          <a 
+            href="mailto:jdharshinijdharshini2@gmail.com"
+            className={cn(
+              "transition-colors hover:text-blue-600",
+              settings.theme === 'dark' ? "text-gray-500" : "text-[#666666]"
+            )}
+          >
+            Support
+          </a>
+        </div>
       </footer>
     </div>
   );
